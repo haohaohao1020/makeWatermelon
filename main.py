@@ -84,7 +84,7 @@ class UIPanel:
             screen.blit(title_text, title_rect)
 
 
-def draw_game_area(screen):
+def draw_game_area(screen, game=None):
     """绘制游戏区域背景和墙壁"""
     # 绘制游戏区域背景
     game_rect = pygame.Rect(
@@ -125,10 +125,33 @@ def draw_game_area(screen):
     dash_length = 10
     gap_length = 8
     x = GAME_AREA_LEFT
+
+    # 如果有水果超出警戒线，添加闪烁警告效果
+    warning_active = False
+    if game and game.warning_frames > 0:
+        warning_active = True
+        # 警告区域闪烁
+        flash_alpha = min(255, game.warning_frames * 3)
+        warning_rect = pygame.Rect(
+            GAME_AREA_LEFT, GAME_AREA_TOP,
+            GAME_AREA_RIGHT - GAME_AREA_LEFT,
+            WARNING_LINE_Y - GAME_AREA_TOP
+        )
+        warning_surface = pygame.Surface(
+            (warning_rect.width, warning_rect.height),
+            pygame.SRCALPHA
+        )
+        if (game.warning_frames // 10) % 2 == 0:
+            warning_surface.fill((255, 100, 100, flash_alpha // 3))
+        screen.blit(warning_surface, (warning_rect.left, warning_rect.top))
+
+    line_color = COLOR_LINE if not warning_active else (255, 50, 50)
+    line_width = 3 if warning_active else 2
+
     while x < GAME_AREA_RIGHT:
         end_x = min(x + dash_length, GAME_AREA_RIGHT)
-        pygame.draw.line(screen, COLOR_LINE, (x, WARNING_LINE_Y),
-                        (end_x, WARNING_LINE_Y), 2)
+        pygame.draw.line(screen, line_color, (x, WARNING_LINE_Y),
+                        (end_x, WARNING_LINE_Y), line_width)
         x += dash_length + gap_length
 
 
@@ -363,7 +386,7 @@ def main():
         screen.fill(COLOR_BG)
 
         # 绘制游戏区域
-        draw_game_area(screen)
+        draw_game_area(screen, game)
 
         # 绘制顶部信息栏
         draw_top_bar(screen, game, fonts["large"], fonts["score"], fonts["small"])

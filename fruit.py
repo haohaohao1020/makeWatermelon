@@ -8,7 +8,7 @@
 import math
 import pygame
 from config import (
-    FRUIT_TYPES, GRAVITY, FRICTION, MAX_SPEED,
+    FRUIT_TYPES, GRAVITY, FRICTION, MAX_SPEED, ELASTICITY,
     GAME_AREA_LEFT, GAME_AREA_RIGHT, GAME_AREA_BOTTOM,
     COLOR_WHITE, COLOR_BLACK
 )
@@ -99,22 +99,36 @@ class Fruit:
         # 左墙碰撞
         if self.x - self.radius < GAME_AREA_LEFT:
             self.x = GAME_AREA_LEFT + self.radius
-            self.vx = -self.vx * 0.5
-            self.vx = min(self.vx, 0)
+            # 反弹：如果向左运动（vx < 0），则反弹向右
+            if self.vx < 0:
+                self.vx = -self.vx * ELASTICITY
+            # 防止卡在墙内
+            if self.vx < 0.5:
+                self.vx = 0.5
 
         # 右墙碰撞
         if self.x + self.radius > GAME_AREA_RIGHT:
             self.x = GAME_AREA_RIGHT - self.radius
-            self.vx = -self.vx * 0.5
-            self.vx = max(self.vx, 0)
+            # 反弹：如果向右运动（vx > 0），则反弹向左
+            if self.vx > 0:
+                self.vx = -self.vx * ELASTICITY
+            # 防止卡在墙内
+            if self.vx > -0.5:
+                self.vx = -0.5
 
         # 底部碰撞
         if self.y + self.radius > GAME_AREA_BOTTOM:
             self.y = GAME_AREA_BOTTOM - self.radius
-            self.vy = -self.vy * 0.3
-            self.vx *= 0.8
-            if abs(self.vy) < 1.0:
+            # 反弹：如果向下运动（vy > 0），则反弹向上
+            if self.vy > 0:
+                self.vy = -self.vy * ELASTICITY * 0.8  # 底部反弹稍弱
+            # 应用水平摩擦
+            self.vx *= 0.85
+            # 速度很小时停止，防止不停震动
+            if abs(self.vy) < 1.5:
                 self.vy = 0
+            if abs(self.vx) < 0.5:
+                self.vx = 0
 
     def check_fruit_collision(self, other):
         """

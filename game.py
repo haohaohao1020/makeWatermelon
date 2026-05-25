@@ -345,10 +345,21 @@ class Game:
         # 检查是否有水果超过警戒线
         above_warning = False
         for fruit in self.fruits:
-            if fruit.active and not fruit.merging and fruit.is_above_warning_line(WARNING_LINE_Y):
-                # 只有水果速度很小时才算真正超出
+            # 跳过不活跃或正在合成的水果
+            if not fruit.active or fruit.merging:
+                continue
+
+            # 检查水果顶部是否超过警戒线
+            if fruit.y - fruit.radius < WARNING_LINE_Y:
+                # 条件1：水果明显超出警戒线（超过一个小水果的半径）
+                if fruit.y + fruit.radius < WARNING_LINE_Y:
+                    above_warning = True
+                    break
+
+                # 条件2：水果顶部超出警戒线且速度很小（已稳定）
                 speed = math.sqrt(fruit.vx ** 2 + fruit.vy ** 2)
-                if speed < 2.0:
+                if speed < 3.0:
+                    # 再检查是否已经稳定（位置变化很小）
                     above_warning = True
                     break
 
@@ -357,7 +368,8 @@ class Game:
             if self.warning_frames >= GAME_OVER_FRAMES:
                 self._end_game()
         else:
-            self.warning_frames = 0
+            # 如果水果不再超出警戒线，重置计时
+            self.warning_frames = max(0, self.warning_frames - 2)
 
     def _end_game(self):
         """结束游戏"""
