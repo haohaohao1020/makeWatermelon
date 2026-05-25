@@ -275,7 +275,10 @@ class Game:
         new_merges = []
 
         for fruit_a, fruit_b in self.pending_merges:
-            if not fruit_a.merging or not fruit_b.merging:
+            # 跳过已经不活跃的水果
+            if not fruit_a.active or not fruit_b.active:
+                fruit_a.merging = False
+                fruit_b.merging = False
                 continue
 
             # 计算新水果位置（两个水果的中点）
@@ -292,6 +295,8 @@ class Game:
             # 标记旧水果为不活跃
             fruit_a.active = False
             fruit_b.active = False
+            fruit_a.merging = False
+            fruit_b.merging = False
 
             # 创建新水果
             new_fruit = Fruit(
@@ -319,12 +324,16 @@ class Game:
 
             # 检查连锁合成（新水果是否可以和相邻水果合成）
             for other in self.fruits:
-                if other is not new_fruit and other.active and not other.merging:
+                if (other is not new_fruit and other.active
+                        and not other.merging and other.merge_cooldown == 0):
                     if new_fruit.check_fruit_collision(other):
-                        if self._can_merge(new_fruit, other):
+                        # 直接检查合成条件（跳过merging检查因为刚创建）
+                        if (new_fruit.level == other.level
+                                and new_fruit.level < MAX_FRUIT_LEVEL):
                             new_fruit.merging = True
                             other.merging = True
                             new_merges.append((new_fruit, other))
+                            break  # 一次只和一个水果连锁合成
 
         self.pending_merges = new_merges
 
